@@ -1,0 +1,807 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Kaizen Warm Navy tokens. Mirrors C in app/_landing/shared.tsx and the colors
+   block in tailwind.config.ts: change all three together. */
+:root {
+  --canvas: #fffdf8;
+  --canvas-2: #f6f4f1;
+  --ink: #1f325c;
+  --ink-soft: #5a6786;
+  --navy-deep: #16264a;
+  --on-dark: #fdf9f1;
+
+  --gold: #f2ddb6;
+  --gold-pale: #f2f1ee;
+  --gold-wash: #f9f0de;
+  --gold-mid: #d9b571;
+  --gold-deep: #a87c33;
+  --gold-ink: #8a6424;
+  --cta-gold: #ebc98d;
+
+  --coral: #ee7778;
+  --coral-bed: #fdecea;
+  --coral-ink: #b84447;
+
+  --line: #e7e4df;
+  --line-strong: #d6d2cb;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin: 0;
+}
+h1 {
+  letter-spacing: -0.022em;
+}
+
+p {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold-deep);
+  outline-offset: 3px;
+}
+
+/* Scroll reveal (motion-lite). Hidden states only apply under .bw-js, which
+   layout.tsx sets before first paint, so no-JS visitors see everything. */
+.bw-js .bw-reveal-up,
+.bw-js .bw-reveal-up-sm,
+.bw-js .bw-reveal-left,
+.bw-js .bw-reveal-right,
+.bw-js .bw-reveal-scale,
+.bw-js .bw-reveal-fade {
+  opacity: 0;
+}
+.bw-js .bw-reveal-up { transform: translate3d(0, 24px, 0); }
+.bw-js .bw-reveal-up-sm { transform: translate3d(0, 14px, 0); }
+.bw-js .bw-reveal-left { transform: translate3d(32px, 0, 0); }
+.bw-js .bw-reveal-right { transform: translate3d(-32px, 0, 0); }
+.bw-js .bw-reveal-scale { transform: scale(0.96); }
+
+.bw-reveal {
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+.bw-reveal.bw-in {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+.bw-hover-scale { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.bw-hover-scale:hover { transform: scale(1.02); }
+.bw-hover-lift { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.bw-hover-lift:hover { transform: translateY(-4px) !important; }
+.bw-hover-lift-sm { transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.bw-hover-lift-sm:hover { transform: translateY(-3px) !important; }
+
+/* The lego entrance: a piece drops from above, overshoots and clicks in.
+     data-lego            once
+     data-lego-loop       re-armed on exit so it replays
+     data-lego="x"        slides in from the side
+     data-lego-stud       the icon tile, pops just after its parent
+     style={legoDelay(i)} stagger within a group */
+@keyframes lego-snap {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -32px, 0) scale(0.94) rotate(var(--lego-tilt, -1.4deg));
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 5px, 0) scale(1.014) rotate(0deg);
+  }
+  68% { transform: translate3d(0, -3px, 0) scale(0.996) rotate(0deg); }
+  84% { transform: translate3d(0, 1.5px, 0) scale(1.003) rotate(0deg); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes lego-snap-x {
+  0% {
+    opacity: 0;
+    transform: translate3d(var(--lego-from, -26px), -14px, 0) scale(0.95);
+  }
+  55% {
+    opacity: 1;
+    transform: translate3d(calc(var(--lego-from, -26px) * -0.09), 3px, 0) scale(1.012);
+  }
+  76% { transform: translate3d(0, -2px, 0) scale(0.997); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes lego-stud {
+  0% { opacity: 0; transform: translate3d(0, -12px, 0) scale(0.6); }
+  60% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.12); }
+  80% { transform: scale(0.97); }
+  100% { opacity: 1; transform: none; }
+}
+
+.bw-js [data-lego],
+.bw-js [data-lego-loop] {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.bw-js [data-lego].lego-in,
+.bw-js [data-lego-loop].lego-in {
+  animation: lego-snap 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--lego-d, 0ms);
+}
+.bw-js [data-lego='x'].lego-in,
+.bw-js [data-lego-loop='x'].lego-in {
+  animation-name: lego-snap-x;
+}
+.bw-js [data-lego-stud] { opacity: 0; }
+.bw-js [data-lego-stud].lego-in {
+  animation: lego-stud 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--lego-d, 0ms) + 130ms);
+}
+
+/* Once the entrance has finished, hand the transform back to :hover. */
+.bw-js [data-lego].lego-done,
+.bw-js [data-lego-loop].lego-done,
+.bw-js [data-lego-stud].lego-done {
+  animation: none;
+  opacity: 1;
+}
+
+.lego-hover {
+  transition:
+    transform 0.32s cubic-bezier(0.34, 1.4, 0.64, 1),
+    box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s ease;
+}
+.lego-hover:hover {
+  transform: translate3d(0, -6px, 0) scale(1.012);
+  box-shadow:
+    0 2px 0 0 rgba(217, 181, 113, 0.34),
+    0 20px 38px -20px rgba(31, 50, 92, 0.32);
+}
+.lego-hover:active {
+  transform: translate3d(0, -1px, 0) scale(0.994);
+  transition-duration: 0.09s;
+}
+
+.lego-hover-sm {
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.4, 0.64, 1),
+    box-shadow 0.28s ease,
+    border-color 0.28s ease;
+}
+.lego-hover-sm:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: 0 12px 22px -16px rgba(31, 50, 92, 0.3);
+}
+.lego-hover-sm:active {
+  transform: translate3d(0, 0, 0) scale(0.996);
+  transition-duration: 0.09s;
+}
+
+.lego-hover-soft {
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
+}
+.lego-hover-soft:hover {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: 0 18px 34px -22px rgba(31, 50, 92, 0.32);
+}
+
+.lego-hover-icon { transition: none; }
+.lego-hover-icon:hover,
+.lego-hover-icon:active { transform: none; }
+
+.lego-stud { transition: transform 0.34s cubic-bezier(0.34, 1.6, 0.64, 1); }
+.lego-hover:hover .lego-stud,
+.lego-hover-sm:hover .lego-stud,
+.lego-hover-soft:hover .lego-stud,
+.lego-hover-icon:hover .lego-stud {
+  transform: translate3d(0, -2px, 0) rotate(-6deg) scale(1.1);
+}
+
+.lego-press {
+  transition: transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1), box-shadow 0.26s ease;
+}
+.lego-press:hover { transform: translate3d(0, -3px, 0); }
+.lego-press:active {
+  transform: translate3d(0, 1px, 0) scale(0.985);
+  transition-duration: 0.08s;
+}
+
+/* Attention: only ever on something the reader can act on (C7). */
+@keyframes lego-pulse-dot {
+  0% { box-shadow: 0 0 0 0 var(--dot-pulse, rgba(238, 119, 120, 0.55)); }
+  70% { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.lego-pulse-dot {
+  animation: lego-pulse-dot 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* The primary CTA's breath. ONE instance per screen. */
+@keyframes cta-breath {
+  0%, 100% {
+    box-shadow:
+      0 14px 30px -14px rgba(31, 50, 92, 0.5),
+      0 0 0 0 rgba(217, 181, 113, 0);
+  }
+  50% {
+    box-shadow:
+      0 14px 30px -14px rgba(31, 50, 92, 0.5),
+      0 0 0 8px rgba(217, 181, 113, 0.18);
+  }
+}
+.cta-breath { animation: cta-breath 3s ease-in-out infinite; }
+.cta-breath:hover { animation-play-state: paused; }
+
+/* One narrow highlight crosses the button, then rests for most of the cycle. */
+@keyframes cta-shimmer {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  22%, 100% { transform: translateX(320%) skewX(-18deg); }
+}
+
+@keyframes kz-nudge {
+  0%, 100% {
+    box-shadow:
+      0 0 0 0 rgba(217, 181, 113, 0),
+      0 10px 26px -20px rgba(31, 50, 92, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 0 0 7px rgba(217, 181, 113, 0.2),
+      0 16px 34px -18px rgba(31, 50, 92, 0.3);
+  }
+}
+
+@keyframes kz-wobble {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  61% { transform: rotate(-0.7deg); }
+  68% { transform: rotate(0.7deg); }
+  76% { transform: rotate(-0.45deg); }
+  85% { transform: rotate(0.3deg); }
+  93% { transform: rotate(-0.12deg); }
+}
+
+.kz-nudge {
+  animation:
+    kz-nudge 3.6s ease-in-out infinite,
+    kz-wobble 1.8s ease-in-out infinite;
+}
+
+@keyframes kz-wobble-sm {
+  0%, 55%, 100% { transform: rotate(0deg); }
+  61% { transform: rotate(-0.45deg); }
+  68% { transform: rotate(0.45deg); }
+  76% { transform: rotate(-0.3deg); }
+  85% { transform: rotate(0.2deg); }
+  93% { transform: rotate(-0.08deg); }
+}
+.kz-nudge-bar {
+  border-radius: 0.75rem;
+  animation:
+    kz-nudge 3.6s ease-in-out infinite,
+    kz-wobble-sm 1.8s ease-in-out infinite;
+}
+
+.cta-shimmer { position: relative; overflow: hidden; isolation: isolate; }
+.cta-shimmer > * { position: relative; z-index: 2; }
+.cta-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  z-index: 1;
+  background: linear-gradient(
+    100deg,
+    transparent,
+    var(--shimmer, rgba(255, 250, 238, 0.34)),
+    transparent
+  );
+  animation: cta-shimmer 5.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+/* The hero stage: LIGHT. Three radial washes over a warm cream floor ramp,
+   plus a faint navy dot grid masked to nothing at the edges (C5). */
+.kz-stage {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 62% 52% at 18% 6%, rgba(242, 221, 182, 0.55), transparent 62%),
+    radial-gradient(ellipse 54% 46% at 88% 24%, rgba(242, 221, 182, 0.38), transparent 64%),
+    radial-gradient(ellipse 46% 40% at 62% 96%, rgba(238, 119, 120, 0.13), transparent 66%),
+    linear-gradient(178deg, #fffdf8 0%, #fbf5ea 58%, #f7f0e3 100%);
+}
+.kz-stage > * { position: relative; z-index: 2; }
+.kz-stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: radial-gradient(rgba(31, 50, 92, 0.1) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(ellipse 74% 62% at 50% 42%, #000 0%, transparent 78%);
+  mask-image: radial-gradient(ellipse 74% 62% at 50% 42%, #000 0%, transparent 78%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.kz-stage-seam {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(217, 181, 113, 0.75), transparent);
+}
+
+/* The spine: the page's ONE heavy motion moment. --tl-p (0 to 1) is written by
+   a rAF-throttled scroll handler; everything else is CSS off that variable.
+   .tl-node positions and .tl-node-inner animates, because one element cannot
+   hold a centring translate and keyframe its transform at the same time. */
+.tl-rail {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 19px;
+  width: 3px;
+  transform: translateX(-50%);
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.tl-fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: top center;
+  transform: scaleY(var(--tl-p, 0));
+  background: linear-gradient(180deg, #f2ddb6 0%, #d9b571 46%, #1f325c 100%);
+  border-radius: 3px;
+  transition: transform 0.12s linear;
+}
+
+.tl-node {
+  position: absolute;
+  top: 24px;
+  left: 19px;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.tl-node-inner {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--canvas);
+  border: 2px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  transition:
+    background 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s ease,
+    box-shadow 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tl-node.is-on .tl-node-inner {
+  background: linear-gradient(160deg, #2b4275 0%, #1f325c 62%, #16264a 100%);
+  border-color: rgba(217, 181, 113, 0.7);
+  color: var(--gold);
+  box-shadow:
+    0 0 0 5px rgba(242, 221, 182, 0.28),
+    0 0 18px 2px rgba(217, 181, 113, 0.45),
+    0 8px 18px -8px rgba(31, 50, 92, 0.5);
+  animation: lego-snap 0.62s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+@keyframes tl-ping {
+  0% { transform: scale(0.96); opacity: 0.5; }
+  70%, 100% { transform: scale(1.32); opacity: 0; }
+}
+.tl-node-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+}
+.tl-node.is-on .tl-node-ring {
+  background: rgba(217, 181, 113, 0.45);
+  animation: tl-ping 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  z-index: -1;
+}
+
+@media (min-width: 640px) {
+  .tl-rail { left: 50%; }
+  .tl-node-right { left: auto; right: 0; transform: translateX(50%); }
+  .tl-node-left { left: 0; right: auto; transform: translateX(-50%); }
+}
+
+/* The closing frame: the page's premium peak. */
+.kz-recap {
+  position: relative;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 72px 56px 56px;
+  border-radius: 6px;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 92% 58% at 50% 0%, rgba(242, 221, 182, 0.34), transparent 66%),
+    var(--canvas);
+  box-shadow:
+    0 0 0 1px rgba(31, 50, 92, 0.1),
+    0 0 0 7px var(--canvas),
+    0 0 0 8px rgba(217, 181, 113, 0.6),
+    0 0 70px -12px rgba(217, 181, 113, 0.34),
+    0 54px 96px -44px rgba(31, 50, 92, 0.28);
+}
+.kz-recap > * { position: relative; z-index: 2; }
+.kz-recap::before {
+  content: '';
+  position: absolute;
+  top: 26px;
+  left: 17%;
+  right: 17%;
+  height: 1px;
+  z-index: 1;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(217, 181, 113, 0.9) 30%,
+    rgba(217, 181, 113, 0.9) 70%,
+    transparent
+  );
+  pointer-events: none;
+}
+.kz-recap::after {
+  content: '✦';
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--gold-deep);
+  background: var(--canvas);
+  padding: 0 8px;
+  pointer-events: none;
+}
+
+.kz-seal {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  margin: 0 auto 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 30% 28%, rgba(255, 252, 244, 0.7), transparent 56%),
+    linear-gradient(180deg, #f7ead0 0%, #e9cf9d 55%, #cfa863 100%);
+  box-shadow:
+    0 0 0 1.5px rgba(168, 124, 51, 0.4),
+    0 0 0 5px var(--canvas),
+    0 0 0 6.5px rgba(217, 181, 113, 0.7),
+    0 14px 30px -8px rgba(168, 124, 51, 0.3),
+    inset 0 1px 0 rgba(255, 253, 248, 0.7);
+}
+.kz-seal svg { width: 31px; height: 31px; color: #7a5a25; }
+
+/* The struck anchor draws its strike-through, then the real price pops lit. */
+@keyframes kz-strike {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.kz-strike { position: relative; display: inline-block; }
+.kz-strike::after {
+  content: '';
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  top: 52%;
+  height: 2px;
+  background: var(--ink-soft);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+.bw-in .kz-strike::after,
+.lego-in .kz-strike::after,
+.lego-done .kz-strike::after {
+  animation: kz-strike 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.35s both;
+}
+
+@keyframes kz-price-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.92); }
+  62% { opacity: 1; transform: translateY(0) scale(1.05); }
+  100% { opacity: 1; transform: none; }
+}
+.bw-in .kz-price,
+.lego-in .kz-price,
+.lego-done .kz-price {
+  animation: kz-price-pop 0.6s cubic-bezier(0.34, 1.5, 0.64, 1) 0.75s both;
+}
+
+.kz-lit {
+  background: linear-gradient(150deg, #d9b571 0%, #a87c33 46%, #8a6424 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 10px rgba(217, 181, 113, 0.42));
+}
+
+.kz-ledger > li + li { border-top: 1px solid var(--line); }
+
+.kz-masonry { column-gap: 16px; }
+.kz-masonry > * {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+@media (min-width: 640px) { .kz-masonry { column-count: 2; } }
+@media (min-width: 1024px) { .kz-masonry { column-count: 3; } }
+
+@media (max-width: 720px) {
+  .kz-recap { padding: 58px 22px 40px; }
+}
+
+/* Reduced motion: nothing is load-bearing, and no reveal is ever left hidden. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .bw-js .bw-reveal-up,
+  .bw-js .bw-reveal-up-sm,
+  .bw-js .bw-reveal-left,
+  .bw-js .bw-reveal-right,
+  .bw-js .bw-reveal-scale,
+  .bw-js .bw-reveal-fade {
+    opacity: 1;
+    transform: none;
+  }
+  .bw-js [data-lego],
+  .bw-js [data-lego-loop],
+  .bw-js [data-lego-stud] {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+  .bw-in .kz-strike::after,
+  .lego-in .kz-strike::after,
+  .lego-done .kz-strike::after {
+    animation: none !important;
+    transform: scaleX(1) !important;
+  }
+  .bw-in .kz-price,
+  .lego-in .kz-price,
+  .lego-done .kz-price {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .cta-shimmer::after,
+  .tl-node.is-on .tl-node-ring {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .cta-breath,
+  .kz-nudge,
+  .kz-nudge-bar,
+  .tl-node.is-on .tl-node-inner { animation: none !important; }
+  .tl-fill { transition: none !important; }
+}
+
+/* clip, not hidden: hidden on the root makes a scroll container and breaks
+   position: sticky. */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
+/* ══ Kaizen Express additions ══════════════════════════════════════════════ */
+
+/* A fact Kaizen has not sent yet. Loud on purpose: it must never pass for copy. */
+.kz-ph {
+  display: inline;
+  padding: 0 0.3em;
+  border-radius: 6px;
+  border: 1px dashed var(--coral);
+  background: var(--coral-bed);
+  color: var(--coral-ink);
+  font-weight: 700;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* A price that answers a tap pops at once; the reveal delay is for scroll. */
+.lego-in .kz-price.kz-price-now { animation-delay: 0s; }
+
+/* The builder. Selected state lives on aria-pressed so the markup and the
+   look cannot disagree. Backgrounds and borders are set here, never inline,
+   because an inline style would out-rank the [aria-pressed] rule. */
+.kz-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+.kz-progress > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f2ddb6 0%, #d9b571 55%, #a87c33 100%);
+  transform-origin: left center;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes kz-screen-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to { opacity: 1; transform: none; }
+}
+.kz-screen { animation: kz-screen-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+.kz-opt {
+  position: relative;
+  display: flex;
+  width: 100%;
+  text-align: left;
+  border-radius: 20px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--canvas);
+  color: var(--ink);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.25s ease,
+    transform 0.26s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+.kz-opt:hover { border-color: var(--gold-mid); }
+.kz-opt:active { transform: scale(0.985); }
+.kz-opt[aria-pressed='true'] {
+  border-color: var(--ink);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 18px 34px -22px rgba(31, 50, 92, 0.5);
+}
+.kz-opt-unsure { border-style: dashed; background: transparent; }
+
+.kz-opt-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--canvas);
+  opacity: 0;
+  transform: scale(0.6);
+}
+.kz-opt[aria-pressed='true'] .kz-opt-check {
+  animation: lego-stud 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.kz-chip {
+  display: inline-flex;
+  min-height: 46px;
+  min-width: 46px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--canvas);
+  color: var(--ink);
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.22s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+.kz-chip:hover { border-color: var(--gold-mid); }
+.kz-chip:active { transform: scale(0.94); }
+.kz-chip[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--canvas);
+}
+.kz-chip-round { width: 46px; padding: 0; }
+.kz-chip-unsure { border-style: dashed; color: var(--ink-soft); }
+
+/* 16px so iOS does not zoom the page on focus. */
+.kz-field {
+  width: 100%;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line-strong);
+  background: #fff;
+  color: var(--ink);
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 16px;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.kz-field::placeholder { color: var(--ink-soft); opacity: 1; }
+.kz-field:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 3px rgba(31, 50, 92, 0.1);
+}
+
+.kz-cta[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* The FAQ answer opens on a grid-rows transition, so no height is measured. */
+.kz-faq-a {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kz-faq-a > div { overflow: hidden; }
+.kz-faq[data-open='true'] .kz-faq-a { grid-template-rows: 1fr; }
+.kz-faq-icon { transition: transform 0.3s cubic-bezier(0.34, 1.45, 0.64, 1); }
+.kz-faq[data-open='true'] .kz-faq-icon { transform: rotate(45deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-screen { animation: none !important; }
+  .kz-opt[aria-pressed='true'] .kz-opt-check {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+}

@@ -1,0 +1,583 @@
+'use client';
+
+/**
+ * The full-screen builder every CTA opens.
+ *
+ *   0 Calm · 1 Move · 2 Recover   one tap picks and auto-advances
+ *   3 Your day                    day, group (live price), name, WhatsApp, occasion
+ *   4 Reveal                      their morning, their price, the promise, Request
+ *   5 Thank-you                   WhatsApp us now
+ *
+ * Mounted once on the page and opened by a window event (./builder-trigger),
+ * so any button anywhere can open it with a preset. State survives a close, so
+ * a visitor who backs out mid-way picks up where they left; it resets only
+ * after a finished request.
+ */
+import { ArrowLeft, ArrowRight, Check, WhatsappLogo, X } from '@phosphor-icons/react/dist/ssr';
+import Image from 'next/image';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import BrandMark from './brand-mark';
+import { DAY_TAG, NOT_SURE, PICK_STEPS, type PickStep } from './builder-data';
+import { BUILDER_EVENT, type BuilderPreset } from './builder-trigger';
+import {
+  CTA_LABEL,
+  DAYS,
+  DEFAULT_GROUP,
+  GROUP_PRICE,
+  PER_PERSON,
+  REQUEST_ENDPOINT,
+  WHATSAPP_NUMBER,
+  inr,
+  type GroupSize,
+} from './offer';
+import { GroupPicker } from './price';
+import { C, MediaPlaceholder, Ph } from './shared';
+
+type Picks = Partial<Record<PickStep['key'], string>>;
+
+const REVEAL = 4;
+const DONE = 5;
+const ADVANCE_MS = 420;
+
+function CtaButton({
+  children,
+  onClick,
+  disabled = false,
+  type = 'button',
+}: {
+  children: React.ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  type?: 'button' | 'submit';
+}) {
+  return (
+    <button
+      type={type}
+      onClick={onClick}
+      disabled={disabled}
+      className="kz-cta lego-press cta-shimmer group inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full px-8 font-body text-[16px] font-bold"
+      style={{
+        background: C.ctaGold,
+        color: C.ink,
+        boxShadow: '0 16px 34px -18px rgba(31,50,92,0.55)',
+        ['--shimmer' as string]: 'rgba(255,255,255,0.55)',
+      }}
+    >
+      <span className="inline-flex items-center gap-2.5">
+        {children}
+        <ArrowRight weight="bold" className="h-4 w-4 shrink-0" />
+      </span>
+    </button>
+  );
+}
+
+function StepTag({ children }: { children: string }) {
+  return (
+    <p className="text-[11px] font-extrabold uppercase tracking-[0.16em]" style={{ color: C.goldInk }}>
+      {children}
+    </p>
+  );
+}
+
+function Question({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mb-3 text-[15px] font-extrabold" style={{ color: C.ink }}>
+      {children}
+    </p>
+  );
+}
+
+function PickScreen({
+  step,
+  value,
+  onPick,
+}: {
+  step: PickStep;
+  value?: string;
+  onPick: (name: string) => void;
+}) {
+  return (
+    <>
+      <StepTag>{step.tag}</StepTag>
+      <h2
+        className="mt-2 font-display text-[clamp(28px,6vw,36px)] font-semibold leading-[1.1]"
+        style={{ color: C.ink }}
+      >
+        {step.title}
+      </h2>
+      <p className="mt-2 text-[16px]" style={{ color: C.inkSoft }}>
+        {step.sub}
+      </p>
+
+      <div className="mt-6 grid grid-cols-2 gap-3">
+        {step.options.map((o) => {
+          const unsure = !o.photo;
+          const on = value === o.name;
+          return (
+            <button
+              key={o.name}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onPick(o.name)}
+              className={`kz-opt ${
+                unsure ? 'kz-opt-unsure col-span-2 items-center px-5 py-4' : 'flex-col p-2'
+              }`}
+            >
+              <span className="kz-opt-check" aria-hidden>
+                <Check weight="bold" className="h-3.5 w-3.5" />
+              </span>
+              {o.img ? (
+                <span className="relative block aspect-[4/3] overflow-hidden rounded-xl">
+                  <Image
+                    src={o.img}
+                    alt=""
+                    fill
+                    sizes="(min-width: 640px) 280px, 50vw"
+                    className="object-cover"
+                    style={{ objectPosition: o.pos ?? '50% 50%' }}
+                  />
+                </span>
+              ) : (
+                o.photo && <MediaPlaceholder ratio="4 / 3" label={o.photo} compact />
+              )}
+              <span className={unsure ? 'block pr-8' : 'block px-1.5 pb-2 pt-3'}>
+                <span className="block text-[16px] font-extrabold leading-snug">{o.name}</span>
+                <span className="mt-1 block text-[13.5px] leading-snug" style={{ color: C.inkSoft }}>
+                  {o.body}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+function PromiseNote() {
+  return (
+    <div
+      className="rounded-2xl px-4 py-3.5 text-[14px] leading-relaxed"
+      style={{ border: `1.5px dashed ${C.coral}`, color: C.ink }}
+    >
+      <strong style={{ color: C.coralInk }}>First Session Promise:</strong> Didn&apos;t enjoy the first
+      session? Get a full refund.
+      <br />
+      Plans changed? Cancel free up to 48 hours before.
+    </div>
+  );
+}
+
+export default function Builder() {
+  const [open, setOpen] = useState(false);
+  const [screen, setScreen] = useState(0);
+  const [picks, setPicks] = useState<Picks>({});
+  const [day, setDay] = useState<string | null>(null);
+  const [group, setGroup] = useState<GroupSize>(DEFAULT_GROUP);
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [occasion, setOccasion] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const screenRef = useRef(screen);
+  screenRef.current = screen;
+  const advanceTimer = useRef(0);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<HTMLElement | null>(null);
+
+  const close = useCallback(() => setOpen(false), []);
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      const preset = (e as CustomEvent<BuilderPreset>).detail || {};
+      returnFocus.current = document.activeElement as HTMLElement | null;
+      window.clearTimeout(advanceTimer.current);
+
+      if (screenRef.current === DONE) {
+        setPicks({});
+        setDay(null);
+        setName('');
+        setPhone('');
+        setOccasion('');
+        setScreen(0);
+      }
+      if (preset.group) setGroup(preset.group);
+      if (preset.calm) {
+        const calm = preset.calm;
+        setPicks((p) => ({ ...p, calm }));
+        setScreen(1);
+      }
+      setOpen(true);
+    };
+    window.addEventListener(BUILDER_EVENT, onOpen);
+    return () => window.removeEventListener(BUILDER_EVENT, onOpen);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const toFocus = returnFocus.current;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    dialogRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+      toFocus?.focus?.();
+    };
+  }, [open]);
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [screen]);
+
+  useEffect(() => () => window.clearTimeout(advanceTimer.current), []);
+
+  const pick = (key: PickStep['key'], value: string) => {
+    setPicks((p) => ({ ...p, [key]: value }));
+    window.clearTimeout(advanceTimer.current);
+    advanceTimer.current = window.setTimeout(() => setScreen((s) => Math.min(s + 1, 3)), ADVANCE_MS);
+  };
+
+  const back = () => {
+    window.clearTimeout(advanceTimer.current);
+    setScreen((s) => Math.max(0, s - 1));
+  };
+
+  const digits = phone.replace(/\D/g, '');
+  const dayReady = !!day && name.trim().length > 0 && digits.length >= 10;
+  const firstName = name.trim();
+  const total = GROUP_PRICE[group];
+  const each = PER_PERSON[group];
+
+  const request = async () => {
+    if (busy) return;
+    setBusy(true);
+    const payload = {
+      name: firstName,
+      whatsapp: digits,
+      day,
+      group,
+      total,
+      calm: picks.calm ?? NOT_SURE,
+      move: picks.move ?? NOT_SURE,
+      recover: picks.recover ?? NOT_SURE,
+      occasion: occasion.trim(),
+      page: window.location.href,
+      requestedAt: new Date().toISOString(),
+    };
+    if (REQUEST_ENDPOINT) {
+      try {
+        await fetch(REQUEST_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          keepalive: true,
+        });
+      } catch (err) {
+        console.error('Kaizen request not delivered', err);
+      }
+    }
+    setBusy(false);
+    setScreen(DONE);
+  };
+
+  if (!open) return null;
+
+  const progress = screen >= 3 ? 1 : (screen + 1) / 4;
+  const canGoBack = screen > 0 && screen < DONE;
+
+  return (
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={CTA_LABEL}
+      tabIndex={-1}
+      className="fixed inset-0 z-[80] flex flex-col outline-none"
+      style={{ background: C.canvas }}
+    >
+      <header
+        className="shrink-0 px-4 pb-3 pt-3 sm:px-6"
+        style={{ background: C.canvas, borderBottom: `1px solid ${C.line}` }}
+      >
+        <div className="mx-auto flex max-w-[560px] items-center justify-between">
+          <button
+            type="button"
+            onClick={back}
+            aria-label="Back"
+            className={`grid h-10 w-10 place-items-center rounded-full ${canGoBack ? '' : 'invisible'}`}
+            style={{ border: `1px solid ${C.line}` }}
+          >
+            <ArrowLeft weight="bold" className="block h-4 w-4" style={{ color: C.ink }} />
+          </button>
+          <BrandMark height={26} />
+          <button
+            type="button"
+            onClick={close}
+            aria-label="Close"
+            className="grid h-10 w-10 place-items-center rounded-full"
+            style={{ border: `1px solid ${C.line}` }}
+          >
+            <X weight="bold" className="block h-4 w-4" style={{ color: C.ink }} />
+          </button>
+        </div>
+        <div className="mx-auto mt-3 max-w-[560px]">
+          <div
+            className="kz-progress"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress * 100)}
+          >
+            <span style={{ transform: `scaleX(${progress})` }} />
+          </div>
+        </div>
+      </header>
+
+      <div ref={bodyRef} className="flex-1 overflow-y-auto overscroll-contain">
+        <div key={screen} className="kz-screen mx-auto max-w-[560px] px-5 pb-16 pt-7 sm:px-6">
+          {screen < 3 && (
+            <PickScreen
+              step={PICK_STEPS[screen]}
+              value={picks[PICK_STEPS[screen].key]}
+              onPick={(v) => pick(PICK_STEPS[screen].key, v)}
+            />
+          )}
+
+          {screen === 3 && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (dayReady) setScreen(REVEAL);
+              }}
+            >
+              <StepTag>{DAY_TAG}</StepTag>
+
+              <div
+                className="mt-4 rounded-3xl px-4 py-5 sm:px-6"
+                style={{ background: C.canvasAlt, border: `1px solid ${C.line}` }}
+              >
+                <Question>When are you coming?</Question>
+                <div role="group" aria-label="When are you coming?" className="flex flex-wrap gap-2">
+                  {DAYS.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      aria-pressed={day === d}
+                      onClick={() => setDay(d)}
+                      className="kz-chip"
+                    >
+                      {d}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mt-6">
+                  <Question>
+                    How many of you?{' '}
+                    <span className="font-semibold" style={{ color: C.inkSoft }}>
+                      (price updates as you tap)
+                    </span>
+                  </Question>
+                  <div className="[&>div]:justify-start">
+                    <GroupPicker value={group} onChange={setGroup} label="How many of you?" />
+                  </div>
+                  <p key={group} className="lego-in mt-4" aria-live="polite">
+                    <span className="kz-price kz-price-now inline-block font-display text-[26px] font-semibold tabular-nums">
+                      <span style={{ color: C.ink }}>{group} of you · </span>
+                      {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
+                    </span>
+                  </p>
+                </div>
+
+                <div className="mt-6 grid gap-2.5">
+                  <input
+                    className="kz-field"
+                    placeholder="Your name"
+                    aria-label="Your name"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                  <input
+                    className="kz-field"
+                    placeholder="WhatsApp number"
+                    aria-label="WhatsApp number"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    maxLength={16}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                  />
+                  <p className="-mt-0.5 mb-1 text-[12.5px]" style={{ color: C.inkSoft }}>
+                    We&apos;ll only use this to plan your visit.
+                  </p>
+                  <input
+                    className="kz-field"
+                    placeholder="Any occasion? (optional) · Birthday, anniversary, girls' trip..."
+                    aria-label="Any occasion? (optional)"
+                    value={occasion}
+                    onChange={(e) => setOccasion(e.target.value)}
+                  />
+                </div>
+
+                <div className="mt-6">
+                  <CtaButton type="submit" disabled={!dayReady}>
+                    See my morning
+                  </CtaButton>
+                </div>
+              </div>
+            </form>
+          )}
+
+          {screen === REVEAL && (
+            <div className="lego-in">
+              <h2
+                className="font-display text-[clamp(28px,6vw,36px)] font-semibold leading-[1.1]"
+                style={{ color: C.ink }}
+              >
+                Here&apos;s your morning, <span style={{ color: C.goldDeep }}>{firstName}</span>
+              </h2>
+
+              <ul
+                className="kz-ledger mt-6 rounded-3xl px-5"
+                style={{ background: C.canvas, border: `1px solid ${C.line}` }}
+              >
+                {[
+                  ...PICK_STEPS.map((s) => [s.row, picks[s.key] ?? NOT_SURE] as const),
+                  ['Refuel', 'Brunch'] as const,
+                ].map(([row, value]) => (
+                  <li key={row} className="flex items-center justify-between gap-4 py-3.5">
+                    <span className="text-[14px]" style={{ color: C.inkSoft }}>
+                      {row}
+                    </span>
+                    <span className="text-right text-[15.5px] font-extrabold" style={{ color: C.ink }}>
+                      {value}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-4 text-[15px] font-semibold" style={{ color: C.ink }}>
+                {day} · {group} of you
+              </p>
+
+              <div
+                className="mt-4 rounded-3xl px-5 py-6 text-center"
+                style={{ background: C.goldWash, border: `1px solid ${C.lineStrong}` }}
+              >
+                <p className="text-[13px]">
+                  <Ph>
+                    [<s>₹7,000 × {group}</s>, only if real]
+                  </Ph>
+                </p>
+                <p className="mt-2">
+                  <span className="kz-price inline-block font-display text-[44px] font-semibold leading-none tabular-nums">
+                    {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
+                  </span>
+                </p>
+                <p className="mt-2.5 text-[13.5px]" style={{ color: C.inkSoft }}>
+                  about {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · <Ph>[GST]</Ph>
+                </p>
+              </div>
+
+              <div className="mt-4">
+                <PromiseNote />
+              </div>
+
+              <div className="mt-6">
+                <CtaButton onClick={request} disabled={busy}>
+                  Request my morning
+                </CtaButton>
+                <p className="mt-3 text-center text-[13px]" style={{ color: C.inkSoft }}>
+                  No payment yet. We call you first, then send a payment link on WhatsApp.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {screen === DONE && (
+            <div className="pt-6 text-center">
+              <div className="kz-seal" aria-hidden>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m5 12.5 4.5 4.5L19 7.5" />
+                </svg>
+              </div>
+              <h2
+                className="font-display text-[clamp(28px,6vw,36px)] font-semibold leading-[1.1]"
+                style={{ color: C.ink }}
+              >
+                Your request is in, <span style={{ color: C.goldDeep }}>{firstName}!</span>
+              </h2>
+              <p className="mt-4 text-[16px]" style={{ color: C.ink }}>
+                We&apos;ll call you within <Ph>[callback time]</Ph>.
+              </p>
+              <p className="mt-2 text-[16px]" style={{ color: C.inkSoft }}>
+                Once you confirm, the payment link comes on WhatsApp.
+              </p>
+
+              <div
+                className="mt-9 rounded-3xl px-5 py-6"
+                style={{ background: C.canvasAlt, border: `1px solid ${C.line}` }}
+              >
+                <p className="text-[16px] font-extrabold" style={{ color: C.ink }}>
+                  Can&apos;t wait? Message us now.
+                </p>
+                <div className="mt-4">
+                  {WHATSAPP_NUMBER ? (
+                    <a
+                      href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="lego-press cta-shimmer inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full px-8 text-[16px] font-bold"
+                      style={{
+                        background: C.ctaGold,
+                        color: C.ink,
+                        boxShadow: '0 16px 34px -18px rgba(31,50,92,0.55)',
+                        ['--shimmer' as string]: 'rgba(255,255,255,0.55)',
+                      }}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <WhatsappLogo weight="fill" className="h-5 w-5 shrink-0" />
+                        WhatsApp us now
+                      </span>
+                    </a>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        aria-disabled="true"
+                        className="inline-flex min-h-[58px] w-full cursor-not-allowed items-center justify-center gap-2.5 rounded-full px-8 text-[16px] font-bold"
+                        style={{ background: C.ctaGold, color: C.ink, opacity: 0.55 }}
+                      >
+                        <WhatsappLogo weight="fill" className="h-5 w-5 shrink-0" />
+                        WhatsApp us now
+                      </button>
+                      <p className="mt-3 text-[12.5px]">
+                        <Ph>[Kaizen WhatsApp number: set NEXT_PUBLIC_WHATSAPP_NUMBER]</Ph>
+                      </p>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
