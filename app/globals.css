@@ -805,3 +805,36 @@ body {
     transform: none;
   }
 }
+
+/* Testimonial rail: the track is rendered twice and travels -50%. Pauses on
+   hover, focus, and while a clip is playing. */
+.kz-rail {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 4rem, #000 calc(100% - 4rem), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 4rem, #000 calc(100% - 4rem), transparent 100%);
+}
+
+.kz-rail-track {
+  display: flex;
+  width: max-content;
+  gap: 20px;
+  padding-right: 20px;
+  animation: kz-rail-scroll 60s linear infinite;
+  will-change: transform;
+}
+
+.kz-rail:hover .kz-rail-track,
+.kz-rail:focus-within .kz-rail-track,
+.kz-rail[data-playing='true'] .kz-rail-track {
+  animation-play-state: paused;
+}
+
+@keyframes kz-rail-scroll {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(-50%, 0, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kz-rail { overflow-x: auto; }
+  .kz-rail-track { animation: none !important; }
+}

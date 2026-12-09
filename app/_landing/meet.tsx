@@ -1,5 +1,5 @@
 /**
- * 8 · Meet Kaizen, per Atul's reference. The facility video is the focal
+ * 7 · Meet Kaizen, per Atul's reference. The facility video is the focal
  * object, then the under-one-roof grid, the track record, the founder card and
  * the address. Copy is NO-BRAINER's, verbatim.
  */
@@ -7,7 +7,8 @@ import { Coffee, FlowerLotus, Heartbeat, MapPin, Waveform } from '@phosphor-icon
 import Image from 'next/image';
 
 import { BuilderButton } from './builder-trigger';
-import { C, CtaNote, MediaPlaceholder, Ph, SectionHeading } from './shared';
+import FacilityVideo from './facility-video';
+import { C, CtaNote, Ph, SectionHeading } from './shared';
 
 const ROOF = [
   { icon: FlowerLotus, name: 'Pilates and yoga', detail: 'In-house trainers' },
@@ -47,7 +48,7 @@ export default function Meet() {
           className="rounded-[26px] p-2"
           style={{ background: C.canvas, border: `1px solid ${C.lineStrong}`, boxShadow: '0 30px 60px -36px rgba(31,50,92,0.45)' }}
         >
-          <MediaPlaceholder ratio="16 / 9" label="Facility video" />
+          <FacilityVideo />
         </div>
 
         <p
