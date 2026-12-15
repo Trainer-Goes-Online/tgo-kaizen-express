@@ -5,7 +5,7 @@
 import { Star } from '@phosphor-icons/react/dist/ssr';
 
 import { BuilderButton } from './builder-trigger';
-import { C, Ph, SectionHeading } from './shared';
+import { C, SectionHeading } from './shared';
 import TestimonialRail from './testimonial-rail';
 
 export default function Proof() {
@@ -21,7 +21,7 @@ export default function Proof() {
           style={{ color: C.ink }}
         >
           <Star weight="fill" className="h-5 w-5" style={{ color: C.goldDeep }} />
-          <Ph>[rating]</Ph> from <Ph>[count]</Ph> reviews on Google
+          Rated 4.9 on Google
         </p>
       </div>
 

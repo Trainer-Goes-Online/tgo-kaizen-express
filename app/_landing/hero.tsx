@@ -22,19 +22,19 @@ import Image from 'next/image';
 import BrandMark from './brand-mark';
 import { BuilderButton } from './builder-trigger';
 import { legoBrick, legoDelay } from './lego-style';
-import { C, Ph } from './shared';
+import { C } from './shared';
 
 const FLOW = [
-  { tag: '1 · CALM', icon: FlowerLotus, title: 'Sound healing or breathwork', src: '/art/hero-calm.webp', pos: '50% 35%' },
-  { tag: '2 · MOVE', icon: PersonSimpleTaiChi, title: 'Yoga or Pilates', src: '/art/hero-move.webp', pos: '50% 40%' },
+  { tag: '1 · CALM', icon: FlowerLotus, title: 'Sound healing or breathwork', src: '/art/kz2-hero-calm.webp', pos: '50% 25%' },
+  { tag: '2 · MOVE', icon: PersonSimpleTaiChi, title: 'Yoga or Pilates', src: '/art/kz2-hero-move.webp', pos: '50% 25%' },
   {
     tag: '3 · RECOVER',
     icon: Snowflake,
     title: 'Ice bath, sauna, compression boots or red light',
-    src: '/art/hero-recover.webp',
-    pos: '50% 35%',
+    src: '/art/kz2-hero-recover.webp',
+    pos: '50% 25%',
   },
-  { tag: '4 · BRUNCH', icon: ForkKnife, title: 'Refuel at the Kaizen café', src: '/art/hero-refuel.webp', pos: '50% 35%' },
+  { tag: '4 · BRUNCH', icon: ForkKnife, title: 'Refuel at the Kaizen café', src: '/art/kz-hero-refuel.webp', pos: '50% 35%' },
 ];
 
 const SHADE = 'linear-gradient(180deg, rgba(60,36,12,0) 30%, rgba(60,36,12,0.55) 58%, rgba(52,30,10,0.9) 100%)';
@@ -176,8 +176,8 @@ const TRUST = [
 ];
 
 const STATS = [
-  { icon: Star, big: <Ph>[x.x]</Ph>, small: 'Google rating', weight: 'fill' as const },
-  { icon: UsersThree, big: <Ph>[N]+</Ph>, small: 'Guests hosted', weight: 'regular' as const },
+  { icon: Star, big: '4.9', small: 'Google rating', weight: 'fill' as const },
+  { icon: UsersThree, big: '1,000+', small: 'Guests hosted', weight: 'regular' as const },
   { icon: FlowerLotus, big: '6', small: 'Wellness practices under one roof', weight: 'regular' as const },
   { icon: Clock, big: '4 hrs', small: "And you're done", weight: 'regular' as const },
 ];

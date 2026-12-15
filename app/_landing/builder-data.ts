@@ -14,8 +14,6 @@ export type PickStep = {
   options: Option[];
 };
 
-const unsure: Option = { name: NOT_SURE, body: "We'll help you pick on the call." };
-
 export const PICK_STEPS: PickStep[] = [
   {
     key: 'calm',
@@ -28,16 +26,15 @@ export const PICK_STEPS: PickStep[] = [
         name: 'Sound healing',
         body: 'Lie back, the bowls ring, your mind goes quiet.',
         photo: 'Photo: sound healing at Kaizen',
-        img: '/art/opt-sound.webp',
+        img: '/art/kz-opt-sound.webp',
       },
       {
         name: 'Breathwork',
         body: 'Slow, guided breathing. Nothing to get right.',
         photo: 'Photo: breathwork at Kaizen',
-        img: '/art/opt-breath.webp',
-        pos: '50% 0%',
+        img: '/art/kz-opt-breath.webp',
+        pos: '50% 60%',
       },
-      unsure,
     ],
   },
   {
@@ -51,17 +48,16 @@ export const PICK_STEPS: PickStep[] = [
         name: 'Yoga',
         body: 'Long stretches for stiff legs and back.',
         photo: 'Photo: yoga at Kaizen',
-        img: '/art/s3-move.webp',
+        img: '/art/kz-opt-yoga.webp',
         pos: '45% 50%',
       },
       {
         name: 'Pilates',
         body: 'Slow, controlled, you feel it in your core.',
         photo: 'Photo: Pilates at Kaizen',
-        img: '/art/opt-pilates.webp',
-        pos: '65% 50%',
+        img: '/art/kz2-opt-pilates.webp',
+        pos: '50% 40%',
       },
-      unsure,
     ],
   },
   {
@@ -75,31 +71,30 @@ export const PICK_STEPS: PickStep[] = [
         name: 'Ice bath',
         body: 'One cold shock, then wide awake.',
         photo: 'Photo: ice bath at Kaizen',
-        img: '/art/opt-icebath.webp',
+        img: '/art/kz-opt-icebath.webp',
         pos: '50% 35%',
       },
       {
         name: 'Sauna',
         body: 'Warm, heavy, slow.',
         photo: 'Photo: sauna at Kaizen',
-        img: '/art/opt-sauna.webp',
-        pos: '50% 15%',
+        img: '/art/kz-opt-sauna.webp',
+        pos: '50% 35%',
       },
       {
         name: 'Compression boots',
         body: 'Legs squeezed, then light.',
         photo: 'Photo: compression boots at Kaizen',
-        img: '/art/opt-boots.webp',
+        img: '/art/kz-opt-boots.webp',
         pos: '45% 50%',
       },
       {
         name: 'Red light',
         body: 'Lie back under warm red light.',
         photo: 'Photo: red light at Kaizen',
-        img: '/art/opt-redlight.webp',
-        pos: '50% 62%',
+        img: '/art/kz-opt-redlight.webp',
+        pos: '50% 40%',
       },
-      unsure,
     ],
   },
 ];

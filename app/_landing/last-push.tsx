@@ -5,7 +5,7 @@
  */
 import BrandMark from './brand-mark';
 import { BuilderButton } from './builder-trigger';
-import { C, CtaNote, Ph, SectionEyebrow } from './shared';
+import { C, CtaNote, SectionEyebrow } from './shared';
 
 export function LastPush() {
   return (
@@ -46,9 +46,6 @@ export function LastPush() {
             className="mt-3.5"
             text="Didn't enjoy the first session? Full refund. Free cancellation up to 48 hours before."
           />
-          <p className="mt-4 text-[13px]">
-            <Ph>[Only if real: &ldquo;Only [N] groups a day in December&rdquo;]</Ph>
-          </p>
         </div>
       </div>
     </section>

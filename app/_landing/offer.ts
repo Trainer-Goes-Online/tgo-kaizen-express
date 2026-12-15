@@ -35,13 +35,27 @@ export const PER_PERSON: Record<GroupSize, number | null> = {
 
 export const DEFAULT_GROUP: GroupSize = 2;
 
+/** The full per-person price; every group price is shown struck against it. */
+export const ANCHOR_PER_PERSON = 7000;
+
 export const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
-export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+/** The next `count` open dates from tomorrow, Sundays skipped. Client-side only. */
+export function upcomingDates(count = 14) {
+  const out: { label: string; dow: string; dm: string }[] = [];
+  const d = new Date();
+  while (out.length < count) {
+    d.setDate(d.getDate() + 1);
+    if (d.getDay() === 0) continue;
+    const dow = d.toLocaleDateString('en-IN', { weekday: 'short' });
+    const dm = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+    out.push({ label: `${dow}, ${dm}`, dow, dm });
+  }
+  return out;
+}
 
-/* Digits only, with country code, e.g. 919876543210. Empty until Kaizen sends
-   it; the WhatsApp button then renders inert with a placeholder beside it. */
-export const WHATSAPP_NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '').replace(/\D/g, '');
+/* Digits only, with country code. */
+export const WHATSAPP_NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '918906134444').replace(/\D/g, '');
 
 /* Where a finished request is POSTed as JSON (a Pabbly / Make / Zapier hook,
    or an API route). Empty means the request is NOT sent anywhere yet. */

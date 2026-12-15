@@ -23,7 +23,7 @@ const title = 'font-display text-[23px] font-bold leading-tight sm:text-[30px]';
 const STEPS: { label: string; src: string; pos?: string; text: React.ReactNode }[] = [
   {
     label: 'CALM',
-    src: '/art/s3-calm.webp',
+    src: '/art/kz-s3-calm.webp',
     text: (
       <>
         <h3 className={title} style={{ color: C.ink }}>
@@ -41,7 +41,7 @@ const STEPS: { label: string; src: string; pos?: string; text: React.ReactNode }
   },
   {
     label: 'MOVE',
-    src: '/art/s3-move.webp',
+    src: '/art/kz2-s3-move.webp',
     text: (
       <>
         <h3 className={title} style={{ color: C.ink }}>
@@ -59,7 +59,7 @@ const STEPS: { label: string; src: string; pos?: string; text: React.ReactNode }
   },
   {
     label: 'RECOVER',
-    src: '/art/s3-recover.webp',
+    src: '/art/kz3-s3-recover.webp',
     text: (
       <>
         <h3 className={title} style={{ color: C.ink }}>
@@ -95,7 +95,7 @@ const STEPS: { label: string; src: string; pos?: string; text: React.ReactNode }
   },
   {
     label: 'REFUEL',
-    src: '/art/s3-refuel.webp',
+    src: '/art/kz-s3-refuel.webp',
     text: (
       <>
         <h3 className={title} style={{ color: C.ink }}>

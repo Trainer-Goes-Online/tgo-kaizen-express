@@ -9,7 +9,7 @@
 import { Plus } from '@phosphor-icons/react/dist/ssr';
 import { useState } from 'react';
 
-import { GROUP_PRICE, GROUP_SIZES, PER_PERSON, inr } from './offer';
+import { ANCHOR_PER_PERSON, GROUP_PRICE, GROUP_SIZES, PER_PERSON, inr } from './offer';
 import { C, Ph, SectionEyebrow } from './shared';
 
 function PriceTable() {
@@ -38,10 +38,24 @@ function PriceTable() {
                 {n}
               </td>
               <td className="border-b py-2 pr-3" style={{ borderColor: C.line, color: C.ink }}>
-                {total === null ? <Ph>[to confirm]</Ph> : inr(total)}
+                {total === null ? (
+                  <Ph>[to confirm]</Ph>
+                ) : (
+                  <>
+                    <s className="mr-1.5" style={{ color: C.inkSoft }}>{inr(ANCHOR_PER_PERSON * n)}</s>
+                    {inr(total)}
+                  </>
+                )}
               </td>
               <td className="border-b py-2 pr-3" style={{ borderColor: C.line, color: C.ink }}>
-                {each === null ? <Ph>[to confirm]</Ph> : inr(each)}
+                {each === null ? (
+                  <Ph>[to confirm]</Ph>
+                ) : (
+                  <>
+                    <s className="mr-1.5" style={{ color: C.inkSoft }}>{inr(ANCHOR_PER_PERSON)}</s>
+                    {inr(each)}
+                  </>
+                )}
               </td>
             </tr>
           );
@@ -56,23 +70,9 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     q: 'How far is Kaizen from North Goa?',
     a: (
       <>
-        About <Ph>[time]</Ph> from Calangute, Baga and Candolim. About <Ph>[time]</Ph> from Anjuna,
+        About 30 to 40 minutes from Calangute, Baga and Candolim. About 45 to 55 minutes from Anjuna,
         Vagator and Morjim.
       </>
-    ),
-  },
-  {
-    q: 'What are the timings?',
-    a: (
-      <>
-        <Ph>[10 AM to 1 PM or 11 AM to 2 PM]</Ph>, Monday to Saturday.
-      </>
-    ),
-  },
-  {
-    q: 'What should I wear?',
-    a: (
-      <Ph>[Kaizen&apos;s list: activewear, swimwear for the ice bath or sauna, what the studio provides]</Ph>
     ),
   },
   {
@@ -88,11 +88,10 @@ const FAQS: { q: string; a: React.ReactNode }[] = [
     a: (
       <>
         Not on this page. Request your morning, we call you, then you get a payment link on WhatsApp.
-        Bigger groups can block their slot with a part deposit. <Ph>[deposit amount]</Ph>
       </>
     ),
   },
-  { q: 'Is GST included?', a: <Ph>[to confirm]</Ph> },
+  { q: 'Is GST included?', a: 'No, GST is added on top of the price.' },
   { q: 'What if plans change?', a: 'Cancel free up to 48 hours before.' },
   { q: "What if I don't enjoy it?", a: 'Stop after the first session and get a full refund.' },
   {

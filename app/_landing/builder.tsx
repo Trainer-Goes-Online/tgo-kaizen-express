@@ -21,14 +21,15 @@ import BrandMark from './brand-mark';
 import { DAY_TAG, NOT_SURE, PICK_STEPS, type PickStep } from './builder-data';
 import { BUILDER_EVENT, type BuilderPreset } from './builder-trigger';
 import {
+  ANCHOR_PER_PERSON,
   CTA_LABEL,
-  DAYS,
   DEFAULT_GROUP,
   GROUP_PRICE,
   PER_PERSON,
   REQUEST_ENDPOINT,
   WHATSAPP_NUMBER,
   inr,
+  upcomingDates,
   type GroupSize,
 } from './offer';
 import { GroupPicker } from './price';
@@ -364,16 +365,21 @@ export default function Builder() {
                 style={{ background: C.canvasAlt, border: `1px solid ${C.line}` }}
               >
                 <Question>When are you coming?</Question>
-                <div role="group" aria-label="When are you coming?" className="flex flex-wrap gap-2">
-                  {DAYS.map((d) => (
+                <div
+                  role="group"
+                  aria-label="When are you coming?"
+                  className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:-mx-6 sm:px-6"
+                >
+                  {upcomingDates().map((d) => (
                     <button
-                      key={d}
+                      key={d.label}
                       type="button"
-                      aria-pressed={day === d}
-                      onClick={() => setDay(d)}
-                      className="kz-chip"
+                      aria-pressed={day === d.label}
+                      onClick={() => setDay(d.label)}
+                      className="kz-chip min-w-[68px] flex-none flex-col !rounded-2xl !py-2 leading-tight"
                     >
-                      {d}
+                      <span className="text-[11px] font-semibold uppercase tracking-[0.08em] opacity-70">{d.dow}</span>
+                      <span>{d.dm}</span>
                     </button>
                   ))}
                 </div>
@@ -391,6 +397,11 @@ export default function Builder() {
                   <p key={group} className="lego-in mt-4" aria-live="polite">
                     <span className="kz-price kz-price-now inline-block font-display text-[26px] font-semibold tabular-nums">
                       <span style={{ color: C.ink }}>{group} of you · </span>
+                      {total !== null && (
+                        <s className="mr-2 text-[18px] font-medium" style={{ color: C.inkSoft }}>
+                          {inr(ANCHOR_PER_PERSON * group)}
+                        </s>
+                      )}
                       {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
                     </span>
                   </p>
@@ -473,19 +484,27 @@ export default function Builder() {
                 className="mt-4 rounded-3xl px-5 py-6 text-center"
                 style={{ background: C.goldWash, border: `1px solid ${C.lineStrong}` }}
               >
-                <p className="text-[13px]">
-                  <Ph>
-                    [<s>₹7,000 × {group}</s>, only if real]
-                  </Ph>
-                </p>
+                {total !== null && (
+                  <p className="text-[16px] font-semibold tabular-nums" style={{ color: C.inkSoft }}>
+                    <s>{inr(ANCHOR_PER_PERSON * group)}</s>
+                  </p>
+                )}
                 <p className="mt-2">
                   <span className="kz-price inline-block font-display text-[44px] font-semibold leading-none tabular-nums">
                     {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
                   </span>
                 </p>
                 <p className="mt-2.5 text-[13.5px]" style={{ color: C.inkSoft }}>
-                  about {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · <Ph>[GST]</Ph>
+                  about {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · + GST
                 </p>
+                {total !== null && (
+                  <p
+                    className="mt-3 inline-block rounded-full px-3.5 py-1 text-[13px] font-bold"
+                    style={{ background: C.canvas, color: C.goldDeep, border: `1px solid ${C.lineStrong}` }}
+                  >
+                    You save {inr(ANCHOR_PER_PERSON * group - total)}
+                  </p>
+                )}
               </div>
 
               <div className="mt-4">
@@ -524,7 +543,7 @@ export default function Builder() {
                 Your request is in, <span style={{ color: C.goldDeep }}>{firstName}!</span>
               </h2>
               <p className="mt-4 text-[16px]" style={{ color: C.ink }}>
-                We&apos;ll call you within <Ph>[callback time]</Ph>.
+                We&apos;ll call you shortly.
               </p>
               <p className="mt-2 text-[16px]" style={{ color: C.inkSoft }}>
                 Once you confirm, the payment link comes on WhatsApp.

@@ -8,7 +8,7 @@ import Image from 'next/image';
 
 import { BuilderButton } from './builder-trigger';
 import FacilityVideo from './facility-video';
-import { C, CtaNote, Ph, SectionHeading } from './shared';
+import { C, CtaNote, SectionHeading } from './shared';
 
 const ROOF = [
   { icon: FlowerLotus, name: 'Pilates and yoga', detail: 'In-house trainers' },
@@ -150,8 +150,15 @@ export default function Meet() {
           style={{ color: C.ink }}
         >
           <MapPin weight="fill" className="h-5 w-5" style={{ color: C.goldDeep }} />
-          <Ph>[Address]</Ph> ·{' '}
-          <span className="underline underline-offset-4">Open in Google Maps</span> <Ph>[Maps link]</Ph>
+          Unit No. G1, Ground Floor, Magsons Towers, 707, Dayanand Bandodkar Marg, Miramar, Panaji, Goa 403001 ·{' '}
+          <a
+            href="https://www.google.com/maps/search/?api=1&query=Magsons%20Towers%2C%20Dayanand%20Bandodkar%20Marg%2C%20Miramar%2C%20Panaji%2C%20Goa%20403001"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline underline-offset-4"
+          >
+            Open in Google Maps
+          </a>
         </p>
 
         <div className="mx-auto mt-8 flex max-w-[480px] flex-col items-center">
