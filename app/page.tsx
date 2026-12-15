@@ -3,6 +3,7 @@ import Builder from './_landing/builder';
 import { Hero } from './_landing/hero';
 import { C } from './_landing/shared';
 import StickyCta from './_landing/sticky-cta';
+import FunnelTracker from '@/components/FunnelTracker';
 
 /* overflow-x-clip, not hidden: hidden makes <main> a scroll container and
    breaks position: sticky inside it. */
@@ -13,6 +14,7 @@ export default function Page() {
       <BelowFold />
       <StickyCta />
       <Builder />
+      <FunnelTracker />
     </main>
   );
 }

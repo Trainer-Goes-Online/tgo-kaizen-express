@@ -19,6 +19,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import BrandMark from './brand-mark';
 import { DAY_TAG, NOT_SURE, PICK_STEPS, type PickStep } from './builder-data';
+import { readAttribution } from '@/lib/attribution';
+import { trackBuilderOpen, trackContact, trackLead } from '@/lib/track';
+
 import { BUILDER_EVENT, type BuilderPreset } from './builder-trigger';
 import {
   ANCHOR_PER_PERSON,
@@ -211,6 +214,7 @@ export default function Builder() {
         setScreen(1);
       }
       setOpen(true);
+      trackBuilderOpen(GROUP_PRICE[1] ?? 0);
     };
     window.addEventListener(BUILDER_EVENT, onOpen);
     return () => window.removeEventListener(BUILDER_EVENT, onOpen);
@@ -271,6 +275,7 @@ export default function Builder() {
       occasion: occasion.trim(),
       page: window.location.href,
       requestedAt: new Date().toISOString(),
+      ...readAttribution(),
     };
     if (REQUEST_ENDPOINT) {
       try {
@@ -284,6 +289,7 @@ export default function Builder() {
         console.error('Kaizen request not delivered', err);
       }
     }
+    trackLead({ name, phoneDigits: digits, value: total ?? 0, date: day ?? '' });
     setBusy(false);
     setScreen(DONE);
   };
@@ -560,6 +566,7 @@ export default function Builder() {
                   {WHATSAPP_NUMBER ? (
                     <a
                       href={`https://wa.me/${WHATSAPP_NUMBER}`}
+                      onClick={trackContact}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="lego-press cta-shimmer inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full px-8 text-[16px] font-bold"

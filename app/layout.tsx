@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import { Fraunces, Manrope } from 'next/font/google';
 
+import Analytics from '@/components/Analytics';
+import MetaPixel from '@/components/MetaPixel';
+
 import LegoObserver from './_landing/lego';
 import './globals.css';
 
@@ -54,6 +57,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <LegoObserver />
         {children}
+        <MetaPixel />
+        <Analytics />
       </body>
     </html>
   );

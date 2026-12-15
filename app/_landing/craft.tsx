@@ -8,6 +8,8 @@ import { WhatsappLogo } from '@phosphor-icons/react/dist/ssr';
 import Image from 'next/image';
 
 import { PICK_STEPS } from './builder-data';
+import { trackContact } from '@/lib/track';
+
 import { WHATSAPP_NUMBER } from './offer';
 import { openBuilder } from './builder-trigger';
 import { legoDelay } from './lego-style';
@@ -105,6 +107,7 @@ export default function Craft() {
         {WHATSAPP_NUMBER ? (
           <a
             href={`https://wa.me/${WHATSAPP_NUMBER}`}
+            onClick={trackContact}
             target="_blank"
             rel="noopener noreferrer"
             className="font-bold underline underline-offset-4"
