@@ -5,7 +5,7 @@ import { TRACKING, capiReady } from '@/lib/tracking-config';
 
 /* Only reviewed names get through, so the route cannot be used to send
    arbitrary events into the dataset. */
-const ALLOWED: SendableEvent[] = ['ViewContent', 'InitiateCheckout', 'Lead', 'Contact'];
+const ALLOWED: SendableEvent[] = ['ViewContent', 'Lead', 'Contact'];
 
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 
@@ -45,10 +45,12 @@ export async function POST(req: Request) {
     eventId,
     eventSourceUrl: str(body.eventSourceUrl) || TRACKING.siteUrl,
     user: {
+      email: str(body.email),
       phone,
       firstName: str(body.firstName),
       lastName: str(body.lastName),
-      country: 'in',
+      /* Only the Lead carries a chosen country; earlier events have no form. */
+      country: /^[a-z]{2}$/.test(str(body.country) ?? '') ? str(body.country) : 'in',
       externalId,
       fbc: str(body.fbc),
       fbp,

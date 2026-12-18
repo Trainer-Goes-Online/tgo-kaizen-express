@@ -52,7 +52,6 @@ const money = (m: Money) => ({
 });
 
 export const ga4ViewItem = (m: Money) => send('view_item', money(m));
-export const ga4BeginCheckout = (m: Money) => send('begin_checkout', money(m));
 export const ga4GenerateLead = (m: Money) => send('generate_lead', money(m));
 export const ga4Contact = () => send('contact', { method: 'whatsapp' });
 

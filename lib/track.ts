@@ -1,7 +1,7 @@
 'use client';
 
 import { collectSignals, readCookie } from '@/lib/client-signals';
-import { ga4BeginCheckout, ga4Contact, ga4GenerateLead, ga4ViewItem, once } from '@/lib/ga4';
+import { ga4Contact, ga4GenerateLead, ga4ViewItem, once } from '@/lib/ga4';
 
 /**
  * The one place the page records something. Each call fires the matching
@@ -34,6 +34,8 @@ type Extra = {
   phone?: string;
   firstName?: string;
   lastName?: string;
+  email?: string;
+  country?: string;
   leadKey?: string;
 };
 
@@ -51,9 +53,6 @@ function capi(eventName: string, extra: Extra = {}) {
   }
 }
 
-/** Indian numbers are typed as 10 digits; Meta matches on the country code too. */
-const e164 = (digits: string) => (digits.length === 10 ? `91${digits}` : digits);
-
 /** Landing page seen. Once per session. */
 export function trackViewContent(value: number) {
   once('view_item', () => {
@@ -62,25 +61,24 @@ export function trackViewContent(value: number) {
   });
 }
 
-/** The builder opened. Once per session, so tapping three CTAs counts once. */
-export function trackBuilderOpen(value: number) {
-  once('begin_checkout', () => {
-    ga4BeginCheckout({ value });
-    void whenFbpReady().then(() => capi('InitiateCheckout', { value }));
-  });
-}
 
 /** A request was sent: the conversion this funnel exists for. */
-export function trackLead(p: { name: string; phoneDigits: string; value: number; date: string }) {
-  const [firstName, ...rest] = p.name.trim().split(/\s+/);
-  capi('Lead', {
-    value: p.value,
-    phone: e164(p.phoneDigits),
-    firstName,
-    lastName: rest.join(' ') || undefined,
-    leadKey: p.date,
-  });
-  ga4GenerateLead({ value: p.value });
+export function trackLead({
+  date,
+  ...person
+}: {
+  firstName: string;
+  lastName: string;
+  email: string;
+  /** Country code included, no plus. */
+  phone: string;
+  /** ISO 3166-1 alpha-2, from the form's country picker. */
+  country: string;
+  value: number;
+  date: string;
+}) {
+  capi('Lead', { ...person, leadKey: date });
+  ga4GenerateLead({ value: person.value });
 }
 
 /** A WhatsApp button was tapped. */

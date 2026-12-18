@@ -35,7 +35,7 @@ export function originOnly(url: string): string {
 }
 
 /** Meta's standard events. Nothing outside this union is sendable. */
-export type SendableEvent = 'ViewContent' | 'InitiateCheckout' | 'Lead' | 'Contact';
+export type SendableEvent = 'ViewContent' | 'Lead' | 'Contact';
 
 export function sha256Hex(value: string): string {
   return crypto.createHash('sha256').update(value).digest('hex');

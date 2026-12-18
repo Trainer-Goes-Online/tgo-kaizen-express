@@ -18,8 +18,8 @@ const ROOF = [
 ];
 
 const RECORD = [
-  { figure: '1+ year', label: 'Running Express Wellness' },
-  { figure: '540+ women', label: "Supported on Kaizen's online 5-day reset" },
+  { figure: '3+ years', label: 'Running Express Wellness' },
+  { figure: '300+', label: 'Express Wellness clients hosted' },
 ];
 
 function Rule({ className = '' }: { className?: string }) {
@@ -33,7 +33,7 @@ export default function Meet() {
         eyebrow="MEET KAIZEN"
         sub={
           <>
-            Kaizen is a wellness space in Goa, founded by Prerna.
+            Kaizen is a wellness space in Goa, founded by Prerna Khetrapal.
             <br className="hidden sm:block" /> Certified experts in Pilates, yoga, breathwork, sound
             healing, nutrition and recovery work here together.
           </>
@@ -128,19 +128,16 @@ export default function Meet() {
           style={{ background: C.goldPale, border: `1px solid ${C.line}` }}
         >
           <span className="relative block aspect-square w-20 shrink-0 overflow-hidden rounded-full sm:w-28">
-            <Image src="/art/prerna.webp" alt="Prerna, founder of Kaizen" fill sizes="112px" className="object-cover" />
+            <Image src="/art/prerna.webp" alt="Prerna Khetrapal, founder of Kaizen Wellness" fill sizes="112px" className="object-cover" />
           </span>
           <span aria-hidden className="block w-px self-stretch" style={{ background: C.goldMid }} />
           <div className="min-w-0">
             <p className="font-display text-[17px] italic leading-snug sm:text-[22px]" style={{ color: C.ink }}>
-              &ldquo;Goa has a plan for every night. Kaizen Express is the morning after: one place, four hours, and
+              &ldquo;Goa has a plan for every night. Express Wellness is the morning after: one place, four hours, and
               you&apos;re back in the plan by evening.&rdquo;
             </p>
             <p className="mt-2 text-[14.5px] font-bold sm:text-[16px]" style={{ color: C.ink }}>
-              Prerna, Founder, Kaizen
-            </p>
-            <p className="text-[13.5px] sm:text-[15px]" style={{ color: C.inkSoft }}>
-              MBA, ISB Hyderabad
+              Prerna Khetrapal, Founder, Kaizen Wellness
             </p>
           </div>
         </div>

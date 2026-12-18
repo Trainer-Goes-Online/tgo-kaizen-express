@@ -11,15 +11,15 @@ export const CTA_LABEL = 'Craft your wellness experience';
 export const GROUP_SIZES = [1, 2, 3, 4, 5, 6, 7] as const;
 export type GroupSize = (typeof GROUP_SIZES)[number];
 
-/** Option A, agreed on the 30 Nov call. 7 is still owed by Kaizen. */
+/** Option A, agreed on the 30 Nov call; 6 and 7 updated 15 Dec 2026. */
 export const GROUP_PRICE: Record<GroupSize, number | null> = {
   1: 5999,
   2: 11499,
   3: 16499,
   4: 20999,
   5: 24999,
-  6: 28499,
-  7: null,
+  6: 29499,
+  7: 34444,
 };
 
 /** "About" per person, as the copy deck's FAQ table sets them. */
@@ -29,8 +29,8 @@ export const PER_PERSON: Record<GroupSize, number | null> = {
   3: 5500,
   4: 5250,
   5: 5000,
-  6: 4750,
-  7: null,
+  6: 4917,
+  7: 4921,
 };
 
 export const DEFAULT_GROUP: GroupSize = 2;
@@ -57,6 +57,6 @@ export function upcomingDates(count = 14) {
 /* Digits only, with country code. */
 export const WHATSAPP_NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || '918906134444').replace(/\D/g, '');
 
-/* Where a finished request is POSTed as JSON (a Pabbly / Make / Zapier hook,
-   or an API route). Empty means the request is NOT sent anywhere yet. */
-export const REQUEST_ENDPOINT = process.env.NEXT_PUBLIC_REQUEST_ENDPOINT || '';
+/* Pabbly webhook that receives each finished request as JSON. Empty means the
+   request is NOT sent anywhere yet. */
+export const PABBLY_WEBHOOK_URL = process.env.NEXT_PUBLIC_PABBLY_WEBHOOK_URL || '';

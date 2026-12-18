@@ -4,7 +4,7 @@
  * The full-screen builder every CTA opens.
  *
  *   0 Calm · 1 Move · 2 Recover   one tap picks and auto-advances
- *   3 Your day                    day, group (live price), name, WhatsApp, occasion
+ *   3 Your day                    day, group (live price), contact details, occasion
  *   4 Reveal                      their morning, their price, the promise, Request
  *   5 Thank-you                   WhatsApp us now
  *
@@ -13,23 +13,25 @@
  * a visitor who backs out mid-way picks up where they left; it resets only
  * after a finished request.
  */
-import { ArrowLeft, ArrowRight, Check, WhatsappLogo, X } from '@phosphor-icons/react/dist/ssr';
+import { ArrowLeft, ArrowRight, CaretDown, Check, WhatsappLogo, X } from '@phosphor-icons/react/dist/ssr';
 import Image from 'next/image';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import BrandMark from './brand-mark';
 import { DAY_TAG, NOT_SURE, PICK_STEPS, type PickStep } from './builder-data';
 import { readAttribution } from '@/lib/attribution';
-import { trackBuilderOpen, trackContact, trackLead } from '@/lib/track';
+import { collectSignals } from '@/lib/client-signals';
+import { trackContact, trackLead } from '@/lib/track';
 
 import { BUILDER_EVENT, type BuilderPreset } from './builder-trigger';
+import { COUNTRIES, subscriberDigits, validSubscriber } from './countries';
 import {
   ANCHOR_PER_PERSON,
   CTA_LABEL,
   DEFAULT_GROUP,
   GROUP_PRICE,
   PER_PERSON,
-  REQUEST_ENDPOINT,
+  PABBLY_WEBHOOK_URL,
   WHATSAPP_NUMBER,
   inr,
   upcomingDates,
@@ -179,9 +181,13 @@ export default function Builder() {
   const [picks, setPicks] = useState<Picks>({});
   const [day, setDay] = useState<string | null>(null);
   const [group, setGroup] = useState<GroupSize>(DEFAULT_GROUP);
-  const [name, setName] = useState('');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  const [email, setEmail] = useState('');
+  const [iso, setIso] = useState<string>('in');
   const [phone, setPhone] = useState('');
   const [occasion, setOccasion] = useState('');
+  const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const screenRef = useRef(screen);
@@ -202,9 +208,13 @@ export default function Builder() {
       if (screenRef.current === DONE) {
         setPicks({});
         setDay(null);
-        setName('');
+        setFirst('');
+        setLast('');
+        setEmail('');
+        setIso('in');
         setPhone('');
         setOccasion('');
+        setTried(false);
         setScreen(0);
       }
       if (preset.group) setGroup(preset.group);
@@ -214,7 +224,6 @@ export default function Builder() {
         setScreen(1);
       }
       setOpen(true);
-      trackBuilderOpen(GROUP_PRICE[1] ?? 0);
     };
     window.addEventListener(BUILDER_EVENT, onOpen);
     return () => window.removeEventListener(BUILDER_EVENT, onOpen);
@@ -254,18 +263,43 @@ export default function Builder() {
     setScreen((s) => Math.max(0, s - 1));
   };
 
-  const digits = phone.replace(/\D/g, '');
-  const dayReady = !!day && name.trim().length > 0 && digits.length >= 10;
-  const firstName = name.trim();
+  const dial = COUNTRIES.find((c) => c.iso === iso)?.dial ?? '91';
+  const digits = subscriberDigits(phone, iso, dial);
+  const fullPhone = `${dial}${digits}`;
+  const firstName = first.trim();
+  const lastName = last.trim();
+  const ok = {
+    firstName: firstName.length > 0,
+    lastName: lastName.length > 0,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()),
+    phone: validSubscriber(digits, iso),
+  };
+  const missing = [
+    !day && 'your day',
+    !ok.firstName && 'your first name',
+    !ok.lastName && 'your last name',
+    !ok.email && 'your email',
+    !ok.phone && 'your WhatsApp number',
+  ].filter(Boolean);
   const total = GROUP_PRICE[group];
   const each = PER_PERSON[group];
 
   const request = async () => {
     if (busy) return;
     setBusy(true);
+    const signals = collectSignals();
     const payload = {
-      name: firstName,
+      name: `${firstName} ${lastName}`,
+      first_name: firstName,
+      last_name: lastName,
+      email: email.trim(),
       whatsapp: digits,
+      phone: fullPhone,
+      dial_code: `+${dial}`,
+      country_code: iso.toUpperCase(),
+      fbc: signals.fbc ?? '',
+      fbp: signals.fbp ?? '',
+      external_id: signals.externalId,
       day,
       group,
       total,
@@ -277,9 +311,9 @@ export default function Builder() {
       requestedAt: new Date().toISOString(),
       ...readAttribution(),
     };
-    if (REQUEST_ENDPOINT) {
+    if (PABBLY_WEBHOOK_URL) {
       try {
-        await fetch(REQUEST_ENDPOINT, {
+        await fetch(PABBLY_WEBHOOK_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
@@ -289,7 +323,15 @@ export default function Builder() {
         console.error('Kaizen request not delivered', err);
       }
     }
-    trackLead({ name, phoneDigits: digits, value: total ?? 0, date: day ?? '' });
+    trackLead({
+      firstName,
+      lastName,
+      email: email.trim(),
+      phone: fullPhone,
+      country: iso,
+      value: total ?? 0,
+      date: day ?? '',
+    });
     setBusy(false);
     setScreen(DONE);
   };
@@ -359,9 +401,11 @@ export default function Builder() {
 
           {screen === 3 && (
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
-                if (dayReady) setScreen(REVEAL);
+                setTried(true);
+                if (missing.length === 0) setScreen(REVEAL);
               }}
             >
               <StepTag>{DAY_TAG}</StepTag>
@@ -414,25 +458,80 @@ export default function Builder() {
                 </div>
 
                 <div className="mt-6 grid gap-2.5">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <input
+                      className="kz-field"
+                      placeholder="First name"
+                      aria-label="First name"
+                      name="firstName"
+                      autoComplete="given-name"
+                      aria-invalid={(tried && !ok.firstName) || undefined}
+                      value={first}
+                      onChange={(e) => setFirst(e.target.value)}
+                    />
+                    <input
+                      className="kz-field"
+                      placeholder="Last name"
+                      aria-label="Last name"
+                      name="lastName"
+                      autoComplete="family-name"
+                      aria-invalid={(tried && !ok.lastName) || undefined}
+                      value={last}
+                      onChange={(e) => setLast(e.target.value)}
+                    />
+                  </div>
                   <input
                     className="kz-field"
-                    placeholder="Your name"
-                    aria-label="Your name"
-                    autoComplete="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    placeholder="Email"
+                    aria-label="Email"
+                    name="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    aria-invalid={(tried && !ok.email) || undefined}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                   />
-                  <input
-                    className="kz-field"
-                    placeholder="WhatsApp number"
-                    aria-label="WhatsApp number"
-                    type="tel"
-                    inputMode="tel"
-                    autoComplete="tel"
-                    maxLength={16}
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                  />
+                  <div className="grid grid-cols-[112px_minmax(0,1fr)] gap-2.5">
+                    {/* The native select sits invisibly over a short "IN +91" label. */}
+                    <div className="relative">
+                      <select
+                        className="peer absolute inset-0 z-10 h-full w-full cursor-pointer text-[16px] opacity-0"
+                        aria-label="Country code"
+                        name="country"
+                        autoComplete="country"
+                        value={iso}
+                        onChange={(e) => setIso(e.target.value)}
+                      >
+                        {COUNTRIES.map((c) => (
+                          <option key={c.iso} value={c.iso}>
+                            {c.label} (+{c.dial})
+                          </option>
+                        ))}
+                      </select>
+                      <span
+                        aria-hidden
+                        className="kz-field flex items-center justify-between !px-3 peer-focus:!border-[color:var(--ink)]"
+                      >
+                        {iso.toUpperCase()} +{dial}
+                        <CaretDown weight="bold" className="h-3.5 w-3.5 shrink-0" />
+                      </span>
+                    </div>
+                    <input
+                      className="kz-field"
+                      placeholder="WhatsApp number"
+                      aria-label="WhatsApp number"
+                      name="phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      maxLength={20}
+                      aria-invalid={(tried && !ok.phone) || undefined}
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                    />
+                  </div>
                   <p className="-mt-0.5 mb-1 text-[12.5px]" style={{ color: C.inkSoft }}>
                     We&apos;ll only use this to plan your visit.
                   </p>
@@ -446,7 +545,12 @@ export default function Builder() {
                 </div>
 
                 <div className="mt-6">
-                  <CtaButton type="submit" disabled={!dayReady}>
+                  {tried && missing.length > 0 && (
+                    <p role="alert" className="mb-3 text-[14px] font-semibold" style={{ color: C.coralInk }}>
+                      Please check {missing.join(', ')}.
+                    </p>
+                  )}
+                  <CtaButton type="submit">
                     See my morning
                   </CtaButton>
                 </div>

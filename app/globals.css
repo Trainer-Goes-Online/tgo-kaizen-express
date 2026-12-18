@@ -779,6 +779,7 @@ body {
   border-color: var(--ink);
   box-shadow: 0 0 0 3px rgba(31, 50, 92, 0.1);
 }
+.kz-field[aria-invalid='true'] { border-color: var(--coral-ink); }
 
 .kz-cta[disabled] {
   opacity: 0.45;
