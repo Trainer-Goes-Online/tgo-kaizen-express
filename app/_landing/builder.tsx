@@ -161,6 +161,19 @@ function PickScreen({
   );
 }
 
+/** Says plainly that this flow is a free booking request, not a checkout. */
+function FreeNote({ children }: { children: React.ReactNode }) {
+  return (
+    <p
+      className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] font-bold"
+      style={{ background: C.canvas, color: C.ink, border: `1px solid ${C.line}` }}
+    >
+      <Check weight="bold" className="h-3.5 w-3.5 shrink-0" style={{ color: C.goldDeep }} />
+      {children}
+    </p>
+  );
+}
+
 function PromiseNote() {
   return (
     <div
@@ -409,6 +422,9 @@ export default function Builder() {
               }}
             >
               <StepTag>{DAY_TAG}</StepTag>
+              <div className="mt-3">
+                <FreeNote>Free to book · No payment now</FreeNote>
+              </div>
 
               <div
                 className="mt-4 rounded-3xl px-4 py-5 sm:px-6"
@@ -436,25 +452,46 @@ export default function Builder() {
 
                 <div className="mt-6">
                   <Question>
-                    How many of you?{' '}
-                    <span className="font-semibold" style={{ color: C.inkSoft }}>
-                      (price updates as you tap)
-                    </span>
+                    How many of you?
                   </Question>
                   <div className="[&>div]:justify-start">
                     <GroupPicker value={group} onChange={setGroup} label="How many of you?" />
                   </div>
-                  <p key={group} className="lego-in mt-4" aria-live="polite">
-                    <span className="kz-price kz-price-now inline-block font-display text-[26px] font-semibold tabular-nums">
-                      <span style={{ color: C.ink }}>{group} of you · </span>
-                      {total !== null && (
-                        <s className="mr-2 text-[18px] font-medium" style={{ color: C.inkSoft }}>
-                          {inr(ANCHOR_PER_PERSON * group)}
-                        </s>
-                      )}
-                      {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
-                    </span>
-                  </p>
+                  <div
+                    className="mt-4 overflow-hidden rounded-2xl"
+                    aria-live="polite"
+                    style={{ background: C.canvas, border: `1px solid ${C.line}` }}
+                  >
+                    <div className="flex items-center justify-between gap-4 px-4 py-3.5">
+                      <div className="min-w-0">
+                        <p className="text-[14px] font-bold leading-tight" style={{ color: C.ink }}>
+                          Estimated price
+                        </p>
+                        <p className="mt-0.5 text-[12.5px]" style={{ color: C.inkSoft }}>
+                          for {group} {group === 1 ? 'person' : 'people'}
+                        </p>
+                      </div>
+                      <p className="shrink-0 text-right tabular-nums">
+                        {total !== null && (
+                          <s className="mr-2 text-[13px] font-medium" style={{ color: C.inkSoft }}>
+                            {inr(ANCHOR_PER_PERSON * group)}
+                          </s>
+                        )}
+                        <span className="font-display text-[22px] font-semibold leading-none" style={{ color: C.ink }}>
+                          {total === null ? <Ph>[to confirm]</Ph> : inr(total)}
+                        </span>
+                      </p>
+                    </div>
+                    <div
+                      className="flex items-start gap-2 px-4 py-2.5"
+                      style={{ background: C.goldWash, borderTop: `1px solid ${C.line}` }}
+                    >
+                      <Check weight="bold" className="mt-[3px] h-3.5 w-3.5 shrink-0" style={{ color: C.goldDeep }} />
+                      <p className="text-[13px] font-semibold leading-snug" style={{ color: C.ink }}>
+                        You don&apos;t pay anything now. Payment happens only after we call and confirm your booking.
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
                 <div className="mt-6 grid gap-2.5">
@@ -551,7 +588,7 @@ export default function Builder() {
                     </p>
                   )}
                   <CtaButton type="submit">
-                    See my morning
+                    Review my booking
                   </CtaButton>
                 </div>
               </div>
@@ -591,30 +628,49 @@ export default function Builder() {
               </p>
 
               <div
-                className="mt-4 rounded-3xl px-5 py-6 text-center"
+                className="mt-4 overflow-hidden rounded-3xl"
                 style={{ background: C.goldWash, border: `1px solid ${C.lineStrong}` }}
               >
-                {total !== null && (
-                  <p className="text-[16px] font-semibold tabular-nums" style={{ color: C.inkSoft }}>
-                    <s>{inr(ANCHOR_PER_PERSON * group)}</s>
+                <div className="px-5 pb-5 pt-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <p
+                      className="text-[11px] font-extrabold uppercase tracking-[0.16em]"
+                      style={{ color: C.goldInk }}
+                    >
+                      Estimated total
+                    </p>
+                    {total !== null && (
+                      <span
+                        className="rounded-full px-3 py-1 text-[12px] font-bold"
+                        style={{ background: C.canvas, color: C.goldDeep, border: `1px solid ${C.lineStrong}` }}
+                      >
+                        You save {inr(ANCHOR_PER_PERSON * group - total)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 flex items-baseline gap-2.5 tabular-nums">
+                    <span className="kz-price inline-block font-display text-[38px] font-semibold leading-none">
+                      {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
+                    </span>
+                    {total !== null && (
+                      <s className="text-[16px] font-medium" style={{ color: C.inkSoft }}>
+                        {inr(ANCHOR_PER_PERSON * group)}
+                      </s>
+                    )}
+                  </div>
+                  <p className="mt-2 text-[13.5px]" style={{ color: C.inkSoft }}>
+                    About {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · + GST
                   </p>
-                )}
-                <p className="mt-2">
-                  <span className="kz-price inline-block font-display text-[44px] font-semibold leading-none tabular-nums">
-                    {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
-                  </span>
-                </p>
-                <p className="mt-2.5 text-[13.5px]" style={{ color: C.inkSoft }}>
-                  about {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · + GST
-                </p>
-                {total !== null && (
-                  <p
-                    className="mt-3 inline-block rounded-full px-3.5 py-1 text-[13px] font-bold"
-                    style={{ background: C.canvas, color: C.goldDeep, border: `1px solid ${C.lineStrong}` }}
-                  >
-                    You save {inr(ANCHOR_PER_PERSON * group - total)}
+                </div>
+                <div
+                  className="flex items-start gap-2.5 px-5 py-3.5"
+                  style={{ background: C.canvas, borderTop: `1px solid ${C.lineStrong}` }}
+                >
+                  <Check weight="bold" className="mt-0.5 h-4 w-4 shrink-0" style={{ color: C.goldDeep }} />
+                  <p className="text-[14px] font-semibold leading-snug" style={{ color: C.ink }}>
+                    Nothing to pay today. You pay only after we call and confirm your booking.
                   </p>
-                )}
+                </div>
               </div>
 
               <div className="mt-4">
@@ -623,10 +679,10 @@ export default function Builder() {
 
               <div className="mt-6">
                 <CtaButton onClick={request} disabled={busy}>
-                  Request my morning
+                  Send my booking request
                 </CtaButton>
-                <p className="mt-3 text-center text-[13px]" style={{ color: C.inkSoft }}>
-                  No payment yet. We call you first, then send a payment link on WhatsApp.
+                <p className="mt-3 text-center text-[13px] font-semibold" style={{ color: C.inkSoft }}>
+                  Free · We&apos;ll call you to confirm
                 </p>
               </div>
             </div>
