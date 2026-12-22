@@ -588,7 +588,7 @@ export default function Builder() {
                     </p>
                   )}
                   <CtaButton type="submit">
-                    Review my booking
+                    Request a Callback
                   </CtaButton>
                 </div>
               </div>
@@ -679,7 +679,7 @@ export default function Builder() {
 
               <div className="mt-6">
                 <CtaButton onClick={request} disabled={busy}>
-                  Send my booking request
+                  Send my enquiry
                 </CtaButton>
                 <p className="mt-3 text-center text-[13px] font-semibold" style={{ color: C.inkSoft }}>
                   Free · We&apos;ll call you to confirm
