@@ -42,7 +42,6 @@ import { C, MediaPlaceholder, Ph } from './shared';
 
 type Picks = Partial<Record<PickStep['key'], string>>;
 
-const REVEAL = 4;
 const DONE = 5;
 const ADVANCE_MS = 420;
 
@@ -418,7 +417,7 @@ export default function Builder() {
               onSubmit={(e) => {
                 e.preventDefault();
                 setTried(true);
-                if (missing.length === 0) setScreen(REVEAL);
+                if (missing.length === 0) request();
               }}
             >
               <StepTag>{DAY_TAG}</StepTag>
@@ -587,105 +586,12 @@ export default function Builder() {
                       Please check {missing.join(', ')}.
                     </p>
                   )}
-                  <CtaButton type="submit">
+                  <CtaButton type="submit" disabled={busy}>
                     Request a Callback
                   </CtaButton>
                 </div>
               </div>
             </form>
-          )}
-
-          {screen === REVEAL && (
-            <div className="lego-in">
-              <h2
-                className="font-display text-[clamp(28px,6vw,36px)] font-semibold leading-[1.1]"
-                style={{ color: C.ink }}
-              >
-                Here&apos;s your morning, <span style={{ color: C.goldDeep }}>{firstName}</span>
-              </h2>
-
-              <ul
-                className="kz-ledger mt-6 rounded-3xl px-5"
-                style={{ background: C.canvas, border: `1px solid ${C.line}` }}
-              >
-                {[
-                  ...PICK_STEPS.map((s) => [s.row, picks[s.key] ?? NOT_SURE] as const),
-                  ['Refuel', 'Brunch'] as const,
-                ].map(([row, value]) => (
-                  <li key={row} className="flex items-center justify-between gap-4 py-3.5">
-                    <span className="text-[14px]" style={{ color: C.inkSoft }}>
-                      {row}
-                    </span>
-                    <span className="text-right text-[15.5px] font-extrabold" style={{ color: C.ink }}>
-                      {value}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <p className="mt-4 text-[15px] font-semibold" style={{ color: C.ink }}>
-                {day} · {group} of you
-              </p>
-
-              <div
-                className="mt-4 overflow-hidden rounded-3xl"
-                style={{ background: C.goldWash, border: `1px solid ${C.lineStrong}` }}
-              >
-                <div className="px-5 pb-5 pt-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <p
-                      className="text-[11px] font-extrabold uppercase tracking-[0.16em]"
-                      style={{ color: C.goldInk }}
-                    >
-                      Estimated total
-                    </p>
-                    {total !== null && (
-                      <span
-                        className="rounded-full px-3 py-1 text-[12px] font-bold"
-                        style={{ background: C.canvas, color: C.goldDeep, border: `1px solid ${C.lineStrong}` }}
-                      >
-                        You save {inr(ANCHOR_PER_PERSON * group - total)}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-2.5 tabular-nums">
-                    <span className="kz-price inline-block font-display text-[38px] font-semibold leading-none">
-                      {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
-                    </span>
-                    {total !== null && (
-                      <s className="text-[16px] font-medium" style={{ color: C.inkSoft }}>
-                        {inr(ANCHOR_PER_PERSON * group)}
-                      </s>
-                    )}
-                  </div>
-                  <p className="mt-2 text-[13.5px]" style={{ color: C.inkSoft }}>
-                    About {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · + GST
-                  </p>
-                </div>
-                <div
-                  className="flex items-start gap-2.5 px-5 py-3.5"
-                  style={{ background: C.canvas, borderTop: `1px solid ${C.lineStrong}` }}
-                >
-                  <Check weight="bold" className="mt-0.5 h-4 w-4 shrink-0" style={{ color: C.goldDeep }} />
-                  <p className="text-[14px] font-semibold leading-snug" style={{ color: C.ink }}>
-                    Nothing to pay today. You pay only after we call and confirm your booking.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-4">
-                <PromiseNote />
-              </div>
-
-              <div className="mt-6">
-                <CtaButton onClick={request} disabled={busy}>
-                  Send my enquiry
-                </CtaButton>
-                <p className="mt-3 text-center text-[13px] font-semibold" style={{ color: C.inkSoft }}>
-                  Free · We&apos;ll call you to confirm
-                </p>
-              </div>
-            </div>
           )}
 
           {screen === DONE && (
@@ -706,7 +612,7 @@ export default function Builder() {
                 className="font-display text-[clamp(28px,6vw,36px)] font-semibold leading-[1.1]"
                 style={{ color: C.ink }}
               >
-                Your request is in, <span style={{ color: C.goldDeep }}>{firstName}!</span>
+                Your enquiry is registered, <span style={{ color: C.goldDeep }}>{firstName}!</span>
               </h2>
               <p className="mt-4 text-[16px]" style={{ color: C.ink }}>
                 We&apos;ll call you shortly.
@@ -714,6 +620,81 @@ export default function Builder() {
               <p className="mt-2 text-[16px]" style={{ color: C.inkSoft }}>
                 Once you confirm, the payment link comes on WhatsApp.
               </p>
+
+              <div className="text-left">
+                <ul
+                  className="kz-ledger mt-6 rounded-3xl px-5"
+                  style={{ background: C.canvas, border: `1px solid ${C.line}` }}
+                >
+                  {[
+                    ...PICK_STEPS.map((s) => [s.row, picks[s.key] ?? NOT_SURE] as const),
+                    ['Refuel', 'Brunch'] as const,
+                  ].map(([row, value]) => (
+                    <li key={row} className="flex items-center justify-between gap-4 py-3.5">
+                      <span className="text-[14px]" style={{ color: C.inkSoft }}>
+                        {row}
+                      </span>
+                      <span className="text-right text-[15.5px] font-extrabold" style={{ color: C.ink }}>
+                        {value}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+
+                <p className="mt-4 text-[15px] font-semibold" style={{ color: C.ink }}>
+                  {day} · {group} of you
+                </p>
+
+                <div
+                  className="mt-4 overflow-hidden rounded-3xl"
+                  style={{ background: C.goldWash, border: `1px solid ${C.lineStrong}` }}
+                >
+                  <div className="px-5 pb-5 pt-5">
+                    <div className="flex items-center justify-between gap-3">
+                      <p
+                        className="text-[11px] font-extrabold uppercase tracking-[0.16em]"
+                        style={{ color: C.goldInk }}
+                      >
+                        Estimated total
+                      </p>
+                      {total !== null && (
+                        <span
+                          className="rounded-full px-3 py-1 text-[12px] font-bold"
+                          style={{ background: C.canvas, color: C.goldDeep, border: `1px solid ${C.lineStrong}` }}
+                        >
+                          You save {inr(ANCHOR_PER_PERSON * group - total)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-3 flex items-baseline gap-2.5 tabular-nums">
+                      <span className="kz-price inline-block font-display text-[38px] font-semibold leading-none">
+                        {total === null ? <Ph>[to confirm]</Ph> : <span className="kz-lit">{inr(total)}</span>}
+                      </span>
+                      {total !== null && (
+                        <s className="text-[16px] font-medium" style={{ color: C.inkSoft }}>
+                          {inr(ANCHOR_PER_PERSON * group)}
+                        </s>
+                      )}
+                    </div>
+                    <p className="mt-2 text-[13.5px]" style={{ color: C.inkSoft }}>
+                      About {each === null ? <Ph>[to confirm]</Ph> : inr(each)} per person · + GST
+                    </p>
+                  </div>
+                  <div
+                    className="flex items-start gap-2.5 px-5 py-3.5"
+                    style={{ background: C.canvas, borderTop: `1px solid ${C.lineStrong}` }}
+                  >
+                    <Check weight="bold" className="mt-0.5 h-4 w-4 shrink-0" style={{ color: C.goldDeep }} />
+                    <p className="text-[14px] font-semibold leading-snug" style={{ color: C.ink }}>
+                      Nothing to pay today. You pay only after we call and confirm your booking.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-4">
+                  <PromiseNote />
+                </div>
+              </div>
 
               <div
                 className="mt-9 rounded-3xl px-5 py-6"
